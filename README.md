@@ -1,68 +1,26 @@
-# 🤖 OpenAI Python CLI Chatbot
+# Sourcebook
 
-A lightweight command-line chatbot built with **Python** and powered by **OpenAI's GPT API**. Talk to ChatGPT directly from your terminal—no browser required.
+Ask a company policy question and get an answer tied to the exact clause. Before publishing a policy change, see whose earlier answers would become wrong.
 
----
+Northwind Labs, its policies and the people in the app are made up.
 
-## 🧠 Features
+## The problem
+Employees ask the same policy questions repeatedly, and answers given from memory go stale when a policy changes.
 
-- 💬 Real-time conversation in your terminal
-- ⚡ Powered by GPT-3.5 / GPT-4 (via OpenAI API)
-- 🔐 Uses `.env` for secure API key management
-- 🧪 Minimal dependencies and easy setup
+## What it does
+- **Cited answers.** The model sees only the policy clauses. Cited clause ids are checked against the database, and an answer with no valid citation is shown as "not covered".
+- **Change preview.** Redline a limit and see who was told something different.
+- **Fallback.** If the AI service is unavailable or a limit is reached, the app shows the closest clause by keyword and says so.
 
----
+## Stack
+Next.js, Supabase Postgres, OpenRouter (server-side only), React Bits components.
 
-## 📁 Project Structure
-
+## Run it
 ```bash
-openai-python-chatbot/
-│
-├── main.py
-├── venv                        
-├── requirements.txt     
-├── .env                 
-└── README.md
+npm install
+cp .env.example .env.local   # fill in the values
+npm run dev
 ```
 
-## 🧰 Installation
-
-```bash
-# Clone the repo
-git clone https://github.com/your-username/openai-python-chatbot.git
-cd openai-python-chatbot
-
-# Create virtual environment
-python -m venv venv
-source venv\Scripts\activate 
-
-# Install dependencies
-pip install -r requirements.txt
-
-```
-
-🔑 Setup
-Get your OpenAI API key from: https://platform.openai.com/account/api-keys
-
-Create a .env file in the root directory:
-```
-OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-```
-
-🚀 Run the Chatbot
-```bash
-python main.py
-```
-
-✅ You’ll now see a prompt like:
-
-```
-🤖 ChatGPT CLI — Type 'exit' to quit
-
-🧑 You:
-```
-
-
-
-
-
+## Limits
+Open demo with no sign-in. Policy changes stay in your browser session. Questions are sent to a third-party model, so do not enter confidential text.
