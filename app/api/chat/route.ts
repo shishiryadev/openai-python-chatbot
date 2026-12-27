@@ -29,18 +29,23 @@ async function within(bucket: string, max: number, secs: number) {
   } catch { return false; }
 }
 
+// free models can be slow or busy, so a quick one is tried first and the free router second, inside the page's 30 second limit
 async function ask(question: string): Promise<{ on_topic?: unknown; answer?: unknown } | null> {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return null;
-  try {
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(20000),
-      body: JSON.stringify({ model: process.env.OPENROUTER_MODEL || 'openrouter/free', temperature: 0, max_tokens: 1500, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: question }] }),
-    });
-    if (!res.ok) { console.error('openrouter', res.status); return null; }
-    const text: string = (await res.json()).choices?.[0]?.message?.content ?? '';
-    return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
-  } catch (e) { console.error('openrouter', e instanceof Error ? e.message : e); return null; }
+  const tries: [string, number][] = [[process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-lightning:free', 10000], ['openrouter/free', 13000]];
+  for (const [model, wait] of tries) {
+    try {
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(wait),
+        body: JSON.stringify({ model, temperature: 0, max_tokens: 1500, reasoning: { effort: 'low' }, provider: { sort: 'latency' }, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: question }] }),
+      });
+      if (!res.ok) { console.error('openrouter', model, res.status); continue; }
+      const text: string = (await res.json()).choices?.[0]?.message?.content ?? '';
+      return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    } catch (e) { console.error('openrouter', model, e instanceof Error ? e.message : e); }
+  }
+  return null;
 }
 
 export async function POST(req: Request) {
