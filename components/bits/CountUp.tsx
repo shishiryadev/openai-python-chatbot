@@ -1,7 +1,4 @@
 'use client';
-// From React Bits (reactbits.dev), see LICENSE.md in this folder.
-// @ts-nocheck
-
 
 import { animate, cubicBezier, useInView } from 'motion/react';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';

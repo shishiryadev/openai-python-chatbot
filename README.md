@@ -1,26 +1,18 @@
 # Sourcebook
 
-Ask a company policy question and get an answer tied to the exact clause. Before publishing a policy change, see whose earlier answers would become wrong.
+Ask your own documents and see the exact line that answers.
 
-Northwind Labs, its policies and the people in the app are made up.
-
-## The problem
-Employees ask the same policy questions repeatedly, and answers given from memory go stale when a policy changes.
-
-## What it does
-- **Cited answers.** The model sees only the policy clauses. Cited clause ids are checked against the database, and an answer with no valid citation is shown as "not covered".
-- **Change preview.** Redline a limit and see who was told something different.
-- **Fallback.** If the AI service is unavailable or a limit is reached, the app shows the closest clause by keyword and says so.
+- Upload PDF, Word or text files, or try a sample
+- Answers must cite a line that exists, otherwise they are rejected
+- Unanswered questions are collected as documentation gaps
+- Google sign-in, a private workspace per person, a guided tour and an owner-only visit log
 
 ## Stack
-Next.js, Supabase Postgres, OpenRouter (server-side only), React Bits components.
+Next.js, Supabase (Google sign-in and Postgres with row level security), OpenRouter. If the model is unavailable, a simpler rule-based result is shown and labelled as such.
 
-## Run it
-```bash
-npm install
-cp .env.example .env.local   # fill in the values
-npm run dev
-```
+## Run locally
+Copy `.env.example` to `.env.local`, fill it in, then `npm install && npm run dev`.
 
-## Limits
-Open demo with no sign-in. Policy changes stay in your browser session. Questions are sent to a third-party model, so do not enter confidential text.
+The database tables are shared by the three apps (`pf_state`, `pf_events`, `pf_shares`). Sign-in needs the Google provider enabled in Supabase.
+
+UI components in `components/bits` come from React Bits; see the licence file there.

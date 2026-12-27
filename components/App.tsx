@@ -1,134 +1,103 @@
 'use client';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import '@fontsource-variable/source-serif-4';
 import '@fontsource-variable/schibsted-grotesk';
-import { About, Note, Skip, useView } from './shared';
+import { App, Shell, Tools } from './shell';
+import { Samples, Empty } from './extras';
 import SignalOrb from './bits/SignalOrb';
-import CallChip from './bits/CallChip';
-import DotGrid from './bits/DotGrid';
-import ClickSpark from './bits/ClickSpark';
-import CountUp from './bits/CountUp';
-import ElasticSlider from './bits/ElasticSlider';
-import './sourcebook.css';
+import { readFile, toLines } from './files';
+import { SAMPLES } from './samples';
+import './app.css';
 
-import type { Doc } from '../lib/policies';
-type Reply = { covered: boolean; answer: string; cites: string[]; mode: 'ai' | 'search' | 'error'; model?: string };
-type Turn = { q: string; step: number; reply?: Reply };
-const stream = (t: string) => t.split(' ').map((w, i) => <span key={i} className="w" style={{ animationDelay: `${i * 45}ms` }}>{w} </span>);
-const PAST = [['Aisha', 'People', 3], ['Rahul', 'Sales', 9], ['Meera', 'Engineering', 12], ['Kabir', 'Finance', 6], ['Sana', 'Design', 8]] as const;
-const VIEWS = ['Ask', 'Change a policy', 'Unanswered', 'What changes'];
+type Doc = { id: string; title: string; lines: string[]; sample?: boolean; asks?: string[] };
+type Turn = { q: string; answer: string; title?: string; docId?: string; line?: number; note: string };
+type Data = { docs: Doc[]; turns: Turn[]; open: string; checked: boolean };
+type Reply = { covered: boolean; answer: string; d?: number; c?: number; mode: 'ai' | 'search'; model?: string; cut?: boolean };
 
-export default function App({ docs }: { docs: Doc[] }) {
-  const DOCS = docs.map(d => d.title);
-  const DONE = DOCS.length + 1;
-  const [asked, setAsked] = useState<string[]>([]);
-  const [view, setView] = useView(VIEWS);
-  const [before, setBefore] = useState<number | null>(null);
-  const [carry, setCarry] = useState(10);
-  const [draft, setDraft] = useState(10);
-  const [notified, setNotified] = useState(false);
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [text, setText] = useState('');
-  const [doc, setDoc] = useState('leave');
-  const [hit, setHit] = useState('');
+const shell: Shell<Data> = {
+  id: 'sourcebook', name: 'Sourcebook', color: '#1b49c9', soft: '#eef2fc', aurora: '#9db8ff',
+  promise: 'Ask your documents. See the exact line that answers.', steps: ['Add a document', 'Ask a question', 'Check the highlighted source'],
+  tabs: ['Ask', 'Documents', 'Unanswered'],
+  tour: [{ tab: 'Documents', title: 'Start by adding a document', text: 'Upload or paste a policy, handbook or contract, or try a sample.' },
+    { tab: 'Ask', title: 'Ask in your own words', text: 'The answer points to the exact line, highlighted on the page beside it.' },
+    { tab: 'Unanswered', title: 'Spot the gaps', text: 'Questions your documents could not answer are collected here.' },
+    { tab: '', title: 'Need this again?', text: 'Press the question mark at any time to replay the tour.' }],
+  initial: { docs: [], turns: [], open: '', checked: false },
+  checklist: d => [['Add a document', d.docs.length > 0], ['Ask a question', d.turns.length > 0], ['Check the source line', d.checked]],
+};
 
-  const last = turns[turns.length - 1];
-  const thinking = !!last && !(last.step >= DONE && last.reply);
-  const ask = async (q: string) => {
-    if (!q.trim() || thinking) return;
-    const n = turns.length;
-    setTurns(t => [...t, { q, step: 0 }]); setText(''); setHit('');
-    let reply: Reply;
-    try {
-      const res = await fetch('/api/ask', { method: 'POST', body: JSON.stringify({ question: q, carry }) });
-      if (!res.ok) throw new Error();
-      reply = await res.json();
-    } catch { reply = { covered: false, answer: '', cites: [], mode: 'error' }; }
-    if (!reply.covered && reply.mode !== 'error') setAsked(a => [...a, q]);
-    setTurns(t => t.map((x, i) => i === n ? { ...x, reply } : x));
-  };
-  // documents tick off one by one while the answer is on its way
-  useEffect(() => {
-    if (!last || last.step >= DONE) return;
-    const t = setTimeout(() => setTurns(all => all.map((x, i) => i === all.length - 1 ? { ...x, step: x.step + 1 } : x)), 380);
-    return () => clearTimeout(t);
-  }, [turns]);
-  // then the page turns to the first cited clause
-  useEffect(() => {
-    if (thinking || !last?.reply?.cites.length) return;
-    const [d, n] = last.reply.cites[0].split(':'); setDoc(d); setHit(n);
-  }, [thinking, turns.length]);
-
-  // a thread ties the newest citation to its clause on the page
-  const [thread, setThread] = useState('');
-  const main = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const draw = () => {
-      const root = main.current!;
-      const from = root.querySelector(`.turn:last-child .cite[data-n="${hit}"]`), to = root.querySelector('.clause.hit b');
-      if (!from || !to || view !== 'Ask' || innerWidth < 960) return setThread('');
-      const r = root.getBoundingClientRect(), f = from.getBoundingClientRect(), t = to.getBoundingClientRect();
-      const x1 = f.right - r.left + 3, y1 = f.top + f.height / 2 - r.top, x2 = t.left - r.left - 8, y2 = t.top + t.height / 2 - r.top, xe = root.querySelector('.turn:last-child')!.getBoundingClientRect().right - r.left - 8, m = (x2 - xe) * .6;
-      setThread(`M${x1} ${y1} H${xe} C${xe + m} ${y1} ${x2 - m} ${y2} ${x2} ${y2}`);
-    };
-    const t = setTimeout(draw, hit ? 650 : 0);
-    addEventListener('resize', draw); addEventListener('scroll', draw);
-    return () => { clearTimeout(t); removeEventListener('resize', draw); removeEventListener('scroll', draw); };
-  }, [hit, doc, view, turns]);
-  const affected = PAST.filter(p => Math.min(p[2], carry) !== Math.min(p[2], draft));
-  const changing = view === 'Change a policy';
-  const shown = changing ? 'leave' : doc;
-  const cite = (d: string, n: string) => <button key={d + n} className="cite" data-n={n} onClick={() => { setDoc(d); setHit(n); }}>clause {n}</button>;
-  const current = docs.find(d => d.id === shown) ?? docs[0];
-  const liveBody = (n: string, body: string) => current.id === 'leave' && n === '4.2'
-    ? <>Up to {changing && draft !== carry ? <><del>{carry}</del> <ins>{draft}</ins></> : <mark>{carry}</mark>} unused days carry forward into the next year. Days above that lapse on 31 December.</> : body;
-
-  const paper = <article className="paper" aria-label="Source document">
-    <h2>{current.title}</h2><p className="docmeta">{current.meta}</p>
-    {current.clauses.map(c => <p key={c.num} className={'clause' + (hit === c.num && !changing ? ' hit' : '')}><b>{c.num}</b><span>{liveBody(c.num, c.body)}</span></p>)}
-  </article>;
-
-  return <div className="app"><Skip />
-    <nav aria-label="Sections"><strong translate="no">Sourcebook</strong>{VIEWS.map(v => <button key={v} aria-current={v === view} onClick={() => setView(v)}>{v}</button>)}<span>Northwind Labs (sample)</span></nav>
-    <main id="main" tabIndex={-1} ref={main}>
-      {(view === 'Ask' || changing) && <div className="dots" aria-hidden="true"><DotGrid dotSize={3} gap={22} baseColor="#c5cee2" activeColor="#1b49c9" proximity={120} strength={0.5} glow={0} swell={1.2} /></div>}
-      {thread && <svg className="thread" aria-hidden="true"><path key={thread} d={thread} pathLength={1} /></svg>}
-      <section className="talk" hidden={view !== 'Ask'}>
-        <SignalOrb size={96} state={thinking ? 'thinking' : turns.length ? 'speaking' : 'idle'} color="#1b49c9" highlight="#a9c2ff" ariaLabel={thinking ? 'Assistant is reading' : 'Assistant is ready'} />
-        <h1>What does the policy actually say?</h1>{!turns.length && <p className="lede">Ask in your own words. The answer points to the exact clause on the page beside it.</p>}
-        <div aria-live="polite">{turns.map((t, i) => <div className="turn" key={i}>
-          <p className="q">{t.q}</p>
-          <div className="chips">{DOCS.slice(0, Math.min(t.step + 1, DOCS.length)).map((d, n) => <CallChip key={d} icon="search" name="Read" argument={d} status={t.step > n ? 'done' : 'running'} expectedMs={380} size={28} color="#17213a" surfaceColor="#ffffff" doneColor="#146c43" showTimer={false} />)}</div>
-          {t.step < DONE || !t.reply ? null : t.reply.mode === 'error' ? <p className="a">The answer service could not be reached. Ask again in a moment.</p>
-            : !t.reply.covered ? <><p className="a">{stream('No document you can access covers this, so there is no answer to give.')}</p><Once label="Send to Facilities" done="Marked for Facilities" /></>
-              : <><p className="a">{stream(t.reply.answer)}</p><p className="srcs">{[...t.reply.cites].reverse().map(c => cite(...(c.split(':') as [string, string])))}</p></>}
-          {t.step >= DONE && t.reply && t.reply.mode !== 'error' && <p className="how">{t.reply.mode === 'ai' ? `Written by ${t.reply.model}. Check the cited clause.` : 'AI is unavailable right now, so this is the closest clause by keyword.'}</p>}
-        </div>)}</div>
-        <form onSubmit={e => { e.preventDefault(); ask(text); }}><input maxLength={300} value={text} onChange={e => setText(e.target.value)} name="question" autoComplete="off" placeholder="e.g. hotel limit for Pune…" aria-label="Your question" /><button className="primary">Ask</button></form>
-        <div className="suggest">{['How many leave days carry forward?', 'What is the hotel limit for Pune?', 'Can I bring my dog to work?'].map(q => <button key={q} onClick={() => ask(q)}>{q}</button>)}</div>
-      </section>
-      <section className="talk" hidden={!changing}>
-        <h1>Try a change before you publish it</h1><p className="lede">The page shows your redline. Below it, the people whose earlier answers would become wrong.</p>
-        <p><b>Carry-forward limit: {draft} days</b></p>
-        <div className="slider"><ElasticSlider thumb leftIcon={null} rightIcon={null} className="wide" startingValue={0} maxValue={20} value={draft} isStepped stepSize={1} valuePosition="none" onChange={(v: number) => { setDraft(Math.round(v)); setNotified(false); setBefore(null); }} trackColor="#d9deea" rangeColor="#1b49c9" /></div>
-        <ul className="people">{affected.map(p => <li key={p[0]}><b>{p[0]}, {p[1]}</b><span>was told <del>{Math.min(p[2], carry)}</del> <ins>{Math.min(p[2], draft)}</ins> days</span></li>)}</ul>
-        {!affected.length && <p className="lede">{notified ? 'Published. Corrections are queued for your review.' : 'No earlier answer is affected yet. Move the limit to see who would be.'}</p>}
-        <ClickSpark sparkColor={['#1b49c9', '#ffe45c', '#146c43']} sparkCount={18} sparkRadius={70} sparkSize={14} ring className="spark"><button className="primary" disabled={draft === carry} onClick={() => { setBefore(carry); setCarry(draft); setNotified(true); }}>Publish and notify {affected.length} {affected.length === 1 ? 'person' : 'people'}</button></ClickSpark>
-        {before !== null && <button className="undo" onClick={() => { setCarry(before); setDraft(before); setBefore(null); setNotified(false); }}>Undo publish</button>}
-      </section>
-      {(view === 'Ask' || changing) && paper}
-      <section className="page" hidden={view !== 'Unanswered'}>
-        <h1><CountUp to={37} duration={1} /> questions had no source this month</h1><p className="lede">Each one is a gap in the documents. The table holds sample figures.</p>{asked.length > 0 && <><h2 className="mine">Yours, this session</h2><ul>{asked.map((q, i) => <li key={i}>{q}</li>)}</ul></>}
-        <div className="scroll"><table><thead><tr><th>Missing topic</th><th>Times asked</th><th>Owner</th><th>Action</th></tr></thead><tbody>
-          {[['Pets in the office', 14, 'Facilities'], ['Laptop replacement cycle', 11, 'IT'], ['Internet reimbursement', 9, 'Finance']].map(r => <tr key={r[0]}><td>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td><Once label="Ask owner to write it" done="Owner asked" /></td></tr>)}</tbody></table></div>
-      </section>
-      <section className="page" hidden={view !== 'What changes'}><About users="Users: employees who need a policy answer, and the owners of those policies."
-      rows={[['Product', 'Terminal script that sends one message to a model', 'Web assistant with cited answers'], ['Stand-out', 'None', 'Redline preview: see who a policy change affects before publishing'], ['Trust', 'No sources', 'Citations checked against the database, and an honest "not covered"'], ['Code', 'OpenAI call that current libraries removed', 'Server-side key, rate limits, fallback when AI is unavailable'], ['Access', 'One local user', 'Open demo. Sign-in and roles are next on the roadmap']]}
-      flow={[['Web app', 'Next.js on Vercel'], ['Documents', 'Supabase Postgres'], ['Answering', 'Model reads only the policy clauses'], ['Model', 'OpenRouter'], ['Ripple', 'Sample history; changes stay in your session']]} /><Note>Demo with a fictional company. Questions go to a third-party AI model, so do not paste anything confidential.</Note></section>
-    </main>
-  </div>;
+export default function Root(p: { url: string; dbKey: string }) {
+  return <App s={shell} {...p}>{t => <Screens {...t} />}</App>;
 }
-function Once({ label, done }: { label: string; done: string }) {
-  const [d, set] = useState(false);
-  return <button className="btn" disabled={d} onClick={() => set(true)}>{d ? done : label}</button>;
+
+function Screens({ tab, go, data, update, log, api }: Tools<Data>) {
+  const [title, setTitle] = useState(''); const [body, setBody] = useState(''); const [q, setQ] = useState('');
+  const [pending, setPending] = useState(''); const [hit, setHit] = useState(-1); const [error, setError] = useState('');
+  const [reading, setReading] = useState(false);
+  const { docs, turns } = data;
+  const open = docs.find(d => d.id === data.open) ?? docs[0];
+  const size = docs.reduce((a, d) => a + d.lines.join('').length, 0);
+
+  const add = (doc: Omit<Doc, 'id'>) => {
+    if (docs.length >= 10) return setError('You can keep up to 10 documents. Delete one first.');
+    if (size + doc.lines.join('').length > 200000) return setError('Your documents are over the storage limit. Delete one, or add a shorter text.');
+    const id = crypto.randomUUID();
+    update(d => ({ ...d, docs: [...d.docs, { ...doc, id }], open: id }));
+    setTitle(''); setBody(''); setError(''); setHit(-1); log(doc.sample ? 'Used a sample document' : 'Added a document'); go('Ask');
+  };
+  const use = (i: number) => {
+    const x = SAMPLES[i], had = docs.find(d => d.sample && d.title === x.title);
+    if (had) { update(d => ({ ...d, open: had.id })); go('Ask'); } else add({ ...x, sample: true });
+  };
+  const upload = async (file?: File) => {
+    if (!file) return;
+    setReading(true); setError('');
+    try { setBody(await readFile(file)); setTitle(file.name.replace(/\.[^.]+$/, '')); }
+    catch (e) { setError(e instanceof Error ? e.message : 'That file could not be read.'); }
+    setReading(false);
+  };
+  const ask = async (text: string) => {
+    if (!text.trim() || pending) return;
+    setPending(text); setQ(''); setHit(-1); setError(''); log('Asked a question');
+    try {
+      const r = await api<Reply>('/api/ask', { question: text, docs: docs.map(d => ({ title: d.title, lines: d.lines })) });
+      const doc = r.covered ? docs[r.d!] : undefined;
+      const note = (r.mode === 'ai' ? `Written by ${r.model}. Check the source line.` : 'AI is unavailable right now, so this is the closest line by keyword.') + (r.cut ? ' Only part of your documents fitted into this question.' : '');
+      update(d => ({ ...d, open: doc?.id ?? d.open, turns: [...d.turns, { q: text, answer: r.answer, docId: doc?.id, title: doc?.title, line: doc ? r.c : undefined, note }].slice(-30) }));
+      if (doc) setHit(r.c!);
+    } catch (e) { setError((e as Error).message); setQ(text); }
+    setPending('');
+  };
+  const show = (t: Turn) => { update(d => ({ ...d, open: t.docId!, checked: true })); setHit(t.line!); };
+  const remove = (id: string) => update(d => ({ ...d, docs: d.docs.filter(x => x.id !== id), turns: d.turns.filter(t => t.docId !== id) }));
+  const missed = turns.filter(t => !t.docId);
+  const alert = error && <p className="error" role="alert">{error}</p>;
+
+  if (tab === 'Documents') return <><h1 className="page">Your documents</h1><p className="sub">Upload a PDF, Word or text file, or paste the text. Each paragraph becomes a line that answers can point to.</p>
+    <div className="stack form">
+      <label className="file">Choose a file<input type="file" accept=".pdf,.docx,.txt,.md" onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
+      {reading && <p className="spin" role="status">Reading the file…</p>}
+      <input placeholder="Document name" aria-label="Document name" value={title} maxLength={80} onChange={e => setTitle(e.target.value)} />
+      <textarea rows={8} placeholder="Or paste the text here" aria-label="Document text" value={body} onChange={e => setBody(e.target.value)} />
+      <div className="row"><button className="primary" disabled={!body.trim()} onClick={() => add({ title: title.trim() || 'Untitled document', lines: toLines(body) })}>Add document</button></div>{alert}</div>
+    <Samples items={SAMPLES} pick={use} />
+    {docs.map(d => <div className="docrow" key={d.id}><b>{d.title}{d.sample && <span className="tag">Sample</span>}</b><span>{d.lines.length} lines</span><button onClick={() => { update(x => ({ ...x, open: d.id })); setHit(-1); go('Ask'); }}>Open</button><button onClick={() => remove(d.id)}>Delete</button></div>)}</>;
+
+  if (tab === 'Unanswered') return <><h1 className="page">Questions your documents could not answer</h1><p className="sub">Gaps found from your own questions.</p>
+    {missed.length ? <table><tbody>{missed.map((t, i) => <tr key={i}><td>{t.q}</td></tr>)}</tbody></table> : <Empty title="No gaps yet" text="Questions with no source will collect here." />}</>;
+
+  if (!open) return <><h1 className="page">Nothing to read yet</h1><p className="sub">Sourcebook only answers from documents you add.</p><Empty title="Add your first document" text="Upload or paste anything you often need to look something up in."><button className="primary" onClick={() => go('Documents')}>Add a document</button></Empty><Samples items={SAMPLES} pick={use} /></>;
+
+  return <div className="desk"><section>
+    <SignalOrb size={84} state={pending ? 'thinking' : turns.length ? 'speaking' : 'idle'} color="#1b49c9" highlight="#a9c2ff" ariaLabel={pending ? 'Reading' : 'Ready'} />
+    <h1 className="page">What do you need to know?</h1>
+    <div aria-live="polite">{turns.slice(-6).map((t, i) => <div key={i} className="turn"><p className="q">{t.q}</p>
+      {t.docId ? <><p className="a">{t.answer}</p><button className="cite" onClick={() => show(t)}>{t.title}, line {t.line! + 1}</button></> : <p>Your documents do not cover this. It is now listed under Unanswered.</p>}
+      <p className="how">{t.note}</p></div>)}
+      {pending && <div className="turn"><p className="q">{pending}</p><p className="spin">Reading {docs.length} document{docs.length > 1 ? 's' : ''}…</p></div>}</div>
+    {open.asks && <div className="asks"><span>Try asking</span>{open.asks.map(x => <button key={x} disabled={!!pending} onClick={() => ask(x)}>{x}</button>)}</div>}
+    <form className="askbar" onSubmit={e => { e.preventDefault(); ask(q); }}><input value={q} maxLength={300} onChange={e => setQ(e.target.value)} placeholder="Ask in your own words" aria-label="Your question" /><button className="primary" disabled={!!pending}>Ask</button></form>{alert}
+  </section>
+  <article className="paper"><div className="tabs">{docs.map(d => <button key={d.id} aria-pressed={d.id === open.id} onClick={() => { update(x => ({ ...x, open: d.id })); setHit(-1); }}>{d.title}</button>)}</div>
+    <h2>{open.title}{open.sample && <span className="tag">Sample</span>}</h2>{open.lines.map((c, j) => <p key={j + '-' + (hit === j)} ref={hit === j ? el => el?.scrollIntoView({ block: 'nearest' }) : undefined} className={hit === j ? 'hit' : ''}><b>{j + 1}</b><span>{c}</span></p>)}</article></div>;
 }

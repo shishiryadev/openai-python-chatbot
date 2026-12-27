@@ -1,0 +1,21 @@
+:root{--f:'Schibsted Grotesk Variable';--h:'Source Serif 4 Variable'}
+.form{max-width:680px;margin-bottom:28px}
+.docrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:680px;border-top:1px solid #e3e7ee;padding:12px 0}.docrow b{flex:1}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
+.turn{border-top:1px solid #e3e7ee;padding:16px 0}.q{font-weight:700;margin-bottom:6px}.a{font:19px/1.6 var(--h)}
+.cite{margin-top:10px;font-size:13px;color:var(--c);border-color:var(--c)}
+.reading{color:#465066}
+.asks{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}.asks span{width:100%;font-size:13px;color:#465066}.asks button{font-size:13px;font-weight:500;border-radius:20px;padding:6px 12px}
+.askbar{display:flex;gap:8px;position:sticky;bottom:0;background:#fff;padding:12px 0}
+.paper{background:#fff;border:1px solid #dde2ec;box-shadow:0 18px 48px -24px #1b49c955;border-radius:4px;padding:28px;font:17px/1.7 var(--h);position:sticky;top:20px}
+.paper h2{font-size:24px;margin:14px 0}
+.paper p{display:grid;grid-template-columns:28px 1fr;padding:6px 4px}.paper p b{color:#59647a;font:600 13px/2.2 var(--f)}
+.paper .hit span{background:linear-gradient(#ffe45c,#ffe45c) no-repeat left/0 100%;animation:mark .9s ease forwards;box-decoration-break:clone;justify-self:start}
+@keyframes mark{to{background-size:100% 100%}}
+.paper .hit span{display:inline}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{font:600 12px var(--f);padding:4px 10px}.tabs button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+@media(prefers-reduced-motion:reduce){.paper .hit span{background-size:100% 100%}}
+@media(max-width:1000px){.desk{grid-template-columns:1fr}.paper{position:static}}
+
+.file{display:inline-flex;flex-direction:column;gap:6px;font-weight:700;border:2px dashed #c3cde6;border-radius:12px;padding:16px}.file input{border:0;padding:0;font-weight:400}.how{font-size:12px;color:#465066;margin-top:8px}.paper{max-height:calc(100vh - 40px);overflow-y:auto}
+@media(max-width:1000px){.paper{max-height:none}}
