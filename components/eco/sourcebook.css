@@ -1,0 +1,18 @@
+.sourcebook{--c:#1b3fae;--soft:#eef1fb;--h:'Source Serif 4 Variable',serif;--f:'Schibsted Grotesk Variable',sans-serif;font-family:var(--f)}
+.link{border:0;background:none;padding:0;color:var(--c);text-decoration:underline;text-align:left;font-weight:600}
+.plain{border:0;background:none;padding:2px 0;text-align:left;font-weight:400}
+.chip{font-size:12px;border-radius:20px;padding:4px 11px;font-weight:500}
+input[type=search]{max-width:460px;margin-bottom:16px}
+.results{list-style:none}.results button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:400;padding:10px 0}.results b{display:block;font-size:13px;color:var(--c)}
+.lib{margin-bottom:12px}
+.desk{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:30px;align-items:start}
+.askbar{display:flex;gap:8px}.askbar button{flex:none}
+.answer{border-top:2px solid var(--ink);padding-top:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.answer blockquote{font:400 19px/1.5 var(--h);border-left:3px solid var(--c);padding-left:14px}
+.infer{font-size:13px;background:#fbf7e9;border-radius:8px;padding:8px 12px}.clash{font-size:13px}
+.paper{margin-top:12px;background:#fffefb;border:1px solid #e6e2d3;border-radius:4px;box-shadow:var(--sh);padding:28px clamp(16px,3vw,38px);max-height:74vh;overflow-y:auto;font-family:var(--h)}
+.paper h2{font-size:25px}.paper .meta{font:13px var(--f);color:var(--mute);margin-bottom:18px}
+.paper p:not(.meta){display:grid;grid-template-columns:28px 1fr;gap:10px;padding:5px 6px;border-radius:4px;font-size:16px}.paper p b{font:12px var(--f);color:#6a6f7e;padding-top:4px}.paper p.hit{background:#ffe999}
+details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer;font-weight:700;font-family:var(--h);font-size:17px}details ul{list-style:none;padding-top:6px}details li button{display:block;width:100%}details li b{color:var(--c);margin-right:6px}
+.pickers{max-width:680px;margin:12px 0}.verdict{font:600 20px var(--h);margin:10px 0}.diff{margin-bottom:14px}.diff td{min-width:180px}
+@media(max-width:860px){.desk{grid-template-columns:minmax(0,1fr)}.paper{max-height:56vh}}
