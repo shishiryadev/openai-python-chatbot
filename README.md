@@ -1,68 +1,19 @@
-# 🤖 OpenAI Python CLI Chatbot
+# Sourcebook
 
-A lightweight command-line chatbot built with **Python** and powered by **OpenAI's GPT API**. Talk to ChatGPT directly from your terminal—no browser required.
+Ask your own documents and see the exact line that answers.
 
----
+- Upload PDF, Word or text files, or paste text
+- AI answers point to one line, and are rejected if that line does not exist
+- Pull out dates, requirements and risks, and compare two versions
+- Send requirements to Planline
+- Google sign-in, one private workspace shared across the three apps, a guided tour and an owner-only visit log
 
-## 🧠 Features
+## Stack
+Next.js, Supabase (Google sign-in and Postgres with row level security), OpenRouter. If the model is unavailable, a simpler rule-based result is shown and labelled as such.
 
-- 💬 Real-time conversation in your terminal
-- ⚡ Powered by GPT-3.5 / GPT-4 (via OpenAI API)
-- 🔐 Uses `.env` for secure API key management
-- 🧪 Minimal dependencies and easy setup
+## Run locally
+Copy `.env.example` to `.env.local`, fill it in, then `npm install && npm run dev`.
 
----
+The database tables are shared by the three apps (`pf_state`, `pf_events`). Sign-in needs the Google provider enabled in Supabase.
 
-## 📁 Project Structure
-
-```bash
-openai-python-chatbot/
-│
-├── main.py
-├── venv                        
-├── requirements.txt     
-├── .env                 
-└── README.md
-```
-
-## 🧰 Installation
-
-```bash
-# Clone the repo
-git clone https://github.com/your-username/openai-python-chatbot.git
-cd openai-python-chatbot
-
-# Create virtual environment
-python -m venv venv
-source venv\Scripts\activate 
-
-# Install dependencies
-pip install -r requirements.txt
-
-```
-
-🔑 Setup
-Get your OpenAI API key from: https://platform.openai.com/account/api-keys
-
-Create a .env file in the root directory:
-```
-OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-```
-
-🚀 Run the Chatbot
-```bash
-python main.py
-```
-
-✅ You’ll now see a prompt like:
-
-```
-🤖 ChatGPT CLI — Type 'exit' to quit
-
-🧑 You:
-```
-
-
-
-
-
+UI components in `components/bits` come from React Bits; see the licence file there.
